@@ -151,3 +151,117 @@ def calculate_points(df):
 
     return df
 
+def make_frame(
+    conn,
+    stroke,
+    gender,
+    min_distances,
+    season
+):
+    swimmers = get_eligible_swimmers(
+                conn,
+                stroke,
+                gender,
+                min_distances,
+                season
+            )
+    df = build_positions_table(swimmers)
+    df = calculate_points(df)
+
+    return df
+
+
+def calculate_complete(
+    freestyle,
+    backstroke,
+    breaststroke,
+    butterfly,
+    im
+):
+    """
+    Generate a Complete classification from 5 style DataFrames.
+
+    Only swimmers present in all 5 styles qualify.
+    All positions are combined before calculating points.
+    """
+
+    frames = [
+        freestyle,
+        backstroke,
+        breaststroke,
+        butterfly,
+        im
+    ]
+
+    # Find swimmers present in all 5 styles
+    common_ids = set(frames[0]["id"])
+
+    for df in frames[1:]:
+        common_ids.intersection_update(set(df["id"]))
+
+    # Create lookup dictionaries
+    lookups = [
+        df.set_index("id").to_dict("index")
+        for df in frames
+    ]
+
+    complete_swimmers = []
+
+    for swimmer_id in common_ids:
+
+        swimmer = lookups[0][swimmer_id]
+
+        # Combine positions from all 5 styles
+        all_positions = []
+
+        for lookup in lookups:
+            all_positions.extend(
+                lookup[swimmer_id]["positions"]
+            )
+
+        complete_swimmers.append({
+            "id": swimmer_id,
+            "name": swimmer["Name"],
+            "club": swimmer["Club"],
+            "positions": all_positions
+        })
+
+    # Build table and calculate points/ranking
+    df = build_positions_table(complete_swimmers)
+
+    return calculate_points(df)
+
+
+def calculate_general_club_ranking(all_rankings):
+    """
+    Calculate the general club ranking by summing the points
+    of the top 10 swimmers from each ranking.
+    
+    all_rankings: list of 12 DataFrames
+    """
+
+    top_swimmers = pd.concat(
+        [
+            df.loc[df["Rank"] <= 10, ["Club", "Points"]]
+            for df in all_rankings
+        ],
+        ignore_index=True
+    )
+
+    club_ranking = (
+        top_swimmers
+        .groupby("Club", as_index=False)["Points"]
+        .sum()
+        .sort_values("Points", ascending=False)
+        .reset_index(drop=True)
+    )
+
+    club_ranking["Points"] = club_ranking["Points"] / 2
+
+    club_ranking["Rank"] = (
+        club_ranking["Points"]
+        .rank(method="min", ascending=False)
+        .astype(int)
+    )
+
+    return club_ranking[["Rank", "Club", "Points"]]
