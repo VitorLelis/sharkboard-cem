@@ -8,12 +8,18 @@ from utils.cem import (
     calculate_general_club_ranking
 )
 
+from utils.reporter import create_cem_report
+
 load_dotenv()
 
 
 def main():
     season = os.getenv("SEASON")
     club = os.getenv("CLUB")
+    logo = os.getenv("LOGO_PATH", "").strip() or None
+
+    color_primary = os.getenv("COLOR_PRIMARY")
+    color_secondary = os.getenv("COLOR_SECONDARY")
 
     # Connect to the database
     with psycopg.connect(
@@ -67,7 +73,36 @@ def main():
         female_complete
     ])
 
-    print(club_rank)
+    ranking_pages = [
+        ("BACK", "F", female_back),
+        ("BACK", "M", male_back),
+
+        ("BREAST", "F", female_breast),
+        ("BREAST", "M", male_breast),
+
+        ("FLY", "F", female_fly),
+        ("FLY", "M", male_fly),
+
+        ("FREE", "F", female_free),
+        ("FREE", "M", male_free),
+        
+        ("MEDLEY", "F", female_medley),
+        ("MEDLEY", "M", male_medley),
+
+        ("COMPLETE", "F", female_complete),
+        ("COMPLETE", "M", male_complete)
+    ]
+
+    create_cem_report(
+        season=season,
+        ranking_pages=ranking_pages,
+        club_ranking=club_rank,
+        club_name=club,
+        color_primary=color_primary,
+        color_secondary=color_secondary,
+        logo=logo,
+        filename=f"CEM_Report.pdf"
+    )
 
 if __name__ == "__main__":
     main()

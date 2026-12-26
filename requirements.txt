@@ -2,3 +2,4 @@ psycopg[binary]
 pandas
 python-dotenv
 openpyxl
+reportlab
