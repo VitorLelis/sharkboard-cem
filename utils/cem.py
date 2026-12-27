@@ -105,8 +105,8 @@ def calculate_points(df):
     """
 
     points_per_position = {
-        "1º": 8,
-        "2º": 7,
+        "1º": 10,
+        "2º": 8,
         "3º": 6,
         "4º": 5,
         "5º": 4,
