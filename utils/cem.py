@@ -20,7 +20,8 @@ def get_eligible_swimmers(
         JOIN meets m ON m.id = r.meet_id
         JOIN events e ON e.id = r.event_id
         WHERE
-            m.tag = %s
+            m.tag = 'CEM'
+            AND r.from_relay = false
             AND m.season = %s
             AND e.stroke = %s
             AND s.gender = %s
@@ -32,7 +33,6 @@ def get_eligible_swimmers(
 
     with conn.cursor() as cur:
         cur.execute(query, (
-            "CEM",
             season,
             stroke,
             gender,
